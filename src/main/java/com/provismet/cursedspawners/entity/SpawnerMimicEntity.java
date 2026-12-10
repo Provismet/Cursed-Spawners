@@ -23,9 +23,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
-import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -42,6 +42,8 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.Blocks;
@@ -260,8 +262,10 @@ public class SpawnerMimicEntity extends Monster {
     @NotNull
     protected InteractionResult mobInteract (Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (held.getItem() instanceof SpawnEggItem spawnEgg) {
-            EntityType<?> entityType = spawnEgg.getType(held);
+        if (held.getItem() instanceof SpawnEggItem) {
+            EntityType<?> entityType = TypedEntityData.getType(held);
+            if (entityType == null) return super.mobInteract(player, hand);
+
             this.setEntityType(entityType);
             this.level().gameEvent(player, GameEvent.ENTITY_INTERACT, this.blockPosition());
             held.shrink(1);
@@ -387,8 +391,13 @@ public class SpawnerMimicEntity extends Monster {
 
     @Nullable
     public Entity getRenderedEntity () {
-        if (this.renderedEntity == null && this.getRenderedEntityType() != null)
-            this.renderedEntity = EntityType.loadEntityRecursive(this.getRenderedEntityType(), new CompoundTag(), this.level(), EntitySpawnReason.SPAWNER, EntityProcessor.NOP);
+        if (this.renderedEntity == null && this.getRenderedEntityType() != null) {
+            CompoundTag entityToSpawn = this.getSpawnEntry().getEntityToSpawn();
+            if (entityToSpawn.getString("id").isEmpty()) {
+                return null;
+            }
+            this.renderedEntity = EntityType.loadEntityRecursive(entityToSpawn, this.level(), new EntitySpawnRequest(EntitySpawnReason.SPAWNER, true), BaseSpawner.SET_DISPLAY_ENTITY_ID);
+        }
 
         return this.renderedEntity;
     }

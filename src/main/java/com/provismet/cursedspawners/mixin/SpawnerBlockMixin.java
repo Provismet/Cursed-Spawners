@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Containers;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,6 +37,7 @@ public abstract class SpawnerBlockMixin extends BaseEntityBlock {
     }
 
     @Override
+    @NotNull
     public BlockState playerWillDestroy (Level world, BlockPos pos, BlockState state, Player player) {
         state = super.playerWillDestroy(world, pos, state, player);
         if (player.isCreative() || !(world instanceof ServerLevel serverWorld)) return state;
@@ -76,8 +79,8 @@ public abstract class SpawnerBlockMixin extends BaseEntityBlock {
     }
 
     @Inject(method="spawnAfterBreak", at=@At("HEAD"), cancellable=true)
-    private void preventExp (BlockState state, ServerLevel world, BlockPos pos, ItemStack tool, boolean dropExperience, CallbackInfo info) {
-        if (!world.getEntitiesOfClass(SpawnerMimicEntity.class, AABB.ofSize(Vec3.atCenterOf(pos), 0.1, 0.1, 0.1),entity -> true).isEmpty())
+    private void preventExp (BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker, CallbackInfo info) {
+        if (!level.getEntitiesOfClass(SpawnerMimicEntity.class, AABB.ofSize(Vec3.atCenterOf(pos), 0.1, 0.1, 0.1), _ -> true).isEmpty())
             info.cancel();
     }
 }
